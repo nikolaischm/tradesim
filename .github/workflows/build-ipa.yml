@@ -2,7 +2,11 @@ name: Build IPA
 
 on:
   push:
+    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -38,3 +42,23 @@ jobs:
         with:
           name: TradeSim-ipa
           path: TradeSim.ipa
+
+      - name: IPA in Branch "ipa" ablegen
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          cp TradeSim.ipa /tmp/TradeSim.ipa
+          git checkout --orphan ipa
+          git rm -rfq .
+          rm -rf Payload build TradeSim.xcodeproj
+          cp /tmp/TradeSim.ipa TradeSim.ipa
+          git add TradeSim.ipa
+          git commit -qm "IPA ${GITHUB_SHA::7}"
+          git push -f origin ipa
+
+      - name: Release erstellen
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: TradeSim Build ${{ github.run_number }}
+          files: /tmp/TradeSim.ipa
